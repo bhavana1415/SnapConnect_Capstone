@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SnapConnect is a responsive social app for sharing short-lived stories and direct messages.">
+  <title>SnapConnect | Share the moment</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="SnapConnect home"><span class="ghost" aria-hidden="true">👻</span> SnapConnect</a>
+    <button id="logoutBtn" class="secondary hidden">Log out</button>
+  </header>
+
+  <main>
+    <section id="authView" class="auth-layout">
+      <div class="intro">
+        <p class="eyebrow">SHARE THE MOMENT</p>
+        <h1>Connect with<br>your people.</h1>
+        <p>A simple social space for stories, profiles and messages.</p>
+      </div>
+      <div class="panel auth-panel">
+        <div class="tabs">
+          <button id="loginTab" class="tab active">Login</button>
+          <button id="registerTab" class="tab">Register</button>
+        </div>
+        <form id="authForm">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required>
+          <button id="authSubmit" class="primary" type="submit">Login</button>
+        </form>
+        <p id="authMessage" class="message" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="welcome-row">
+        <div><p class="eyebrow">YOUR SPACE</p><h1>Hey, <span id="welcomeName">there</span>!</h1></div>
+        <div id="backendStatus" class="user-chip" role="status">Checking backend…</div>
+      </div>
+      <div class="grid">
+        <section class="panel">
+          <h2>Your profile</h2>
+          <p class="muted">Your account ID (share it with a classmate to message them):</p>
+          <code id="userId">Loading…</code>
+          <form id="profileForm" class="stack">
+            <label for="displayName">Display name</label>
+            <input id="displayName" maxlength="40" placeholder="Your name" required>
+            <button class="primary" type="submit">Save profile</button>
+          </form>
+          <p id="profileMessage" class="message"></p>
+        </section>
+
+        <section class="panel">
+          <h2>Create a story</h2>
+          <form id="storyForm" class="stack">
+            <label for="storyText">What's happening?</label>
+            <textarea id="storyText" maxlength="240" placeholder="Share a moment…" required></textarea>
+            <label for="storyImage">Image URL (optional)</label>
+            <input id="storyImage" type="url" placeholder="https://example.com/photo.jpg">
+            <button class="primary" type="submit">Post story</button>
+          </form>
+          <p id="storyMessage" class="message"></p>
+        </section>
+
+        <section class="panel wide">
+          <div class="section-heading"><h2>Recent stories</h2><button id="refreshStories" class="secondary" type="button">Refresh</button></div>
+          <div id="storiesList" class="stories-list"><p class="muted">Loading stories…</p></div>
+        </section>
+
+        <section class="panel wide">
+          <h2>Send a message</h2>
+          <form id="messageForm" class="message-form">
+            <div><label for="receiverId">Receiver user ID</label><input id="receiverId" autocomplete="off" placeholder="Paste another user's account ID" required></div>
+            <div><label for="messageText">Message</label><input id="messageText" maxlength="1000" placeholder="Write a message…" required></div>
+            <button class="primary" type="submit">Send</button>
+          </form>
+          <p id="messageStatus" class="message"></p>
+          <div class="section-heading"><h3>Your inbox</h3><button id="refreshMessages" class="secondary" type="button">Refresh</button></div>
+          <div id="messagesList" class="messages-list"><p class="muted">Loading messages…</p></div>
+        </section>
+      </div>
+    </section>
+    <p id="globalMessage" class="global-message" role="status"></p>
+  </main>
+  <footer>SnapConnect student capstone · Built with Flask and Supabase</footer>
+</body>
+</html>
