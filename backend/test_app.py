@@ -51,6 +51,21 @@ class SnapConnectRouteTests(unittest.TestCase):
         self.assertEqual(response.get_json()["error"], "Invalid or expired access token")
         self.assertNotIn(b"private validation detail", response.data)
 
+    @patch("backend.app.get_supabase")
+    def test_me_logs_only_sanitized_auth_failure_category(self, get_supabase):
+        get_supabase.return_value.auth.get_user.side_effect = RuntimeError(
+            "Invalid API key: private validation detail"
+        )
+
+        with self.assertLogs("backend.app", level="WARNING") as captured:
+            self.client.get(
+                "/api/me",
+                headers={"Authorization": "Bearer invalid-token"}
+            )
+
+        self.assertIn("category=api_key", captured.output[0])
+        self.assertNotIn("private validation detail", captured.output[0])
+
 
 if __name__ == "__main__":
     unittest.main()

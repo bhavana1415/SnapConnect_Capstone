@@ -41,11 +41,20 @@ def require_user(fn):
                 return jsonify({"error": "Invalid session"}), 401
             request.current_user = user
         except Exception as error:
+            error_message = str(getattr(error, "message", "") or error).casefold()
+            if "api key" in error_message or "apikey" in error_message:
+                failure_category = "api_key"
+            elif "jwt" in error_message or "token" in error_message:
+                failure_category = "jwt_or_token"
+            else:
+                failure_category = "other"
             app.logger.warning(
-                "Supabase access-token verification failed (%s; status=%s; code=%s)",
+                "Supabase access-token verification failed "
+                "(%s; status=%s; code=%s; category=%s)",
                 type(error).__name__,
                 getattr(error, "status", None),
-                getattr(error, "code", None)
+                getattr(error, "code", None),
+                failure_category
             )
             return jsonify({"error": "Invalid or expired access token"}), 401
         return fn(*args, **kwargs)
