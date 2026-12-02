@@ -42,8 +42,10 @@ def require_user(fn):
             request.current_user = user
         except Exception as error:
             app.logger.warning(
-                "Supabase access-token verification failed (%s)",
-                type(error).__name__
+                "Supabase access-token verification failed (%s; status=%s; code=%s)",
+                type(error).__name__,
+                getattr(error, "status", None),
+                getattr(error, "code", None)
             )
             return jsonify({"error": "Invalid or expired access token"}), 401
         return fn(*args, **kwargs)

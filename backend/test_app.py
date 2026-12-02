@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from backend.app import app
 
@@ -36,6 +37,19 @@ class SnapConnectRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["error"], "Missing Bearer access token")
+
+    @patch("backend.app.get_supabase")
+    def test_me_rejects_unverifiable_bearer_token(self, get_supabase):
+        get_supabase.return_value.auth.get_user.side_effect = RuntimeError("private validation detail")
+
+        response = self.client.get(
+            "/api/me",
+            headers={"Authorization": "Bearer invalid-token"}
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["error"], "Invalid or expired access token")
+        self.assertNotIn(b"private validation detail", response.data)
 
 
 if __name__ == "__main__":
