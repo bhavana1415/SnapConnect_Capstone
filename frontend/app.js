@@ -78,8 +78,16 @@ document.getElementById("authForm").addEventListener("submit", async e => {
   submit.disabled = true;
   try {
     const result = mode === "register"
-      ? await supabaseClient.auth.signUp({email, password})
+      ? await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin }
+        })
       : await supabaseClient.auth.signInWithPassword({email, password});
+    if (result.error?.message === "Invalid login credentials" && mode === "login") {
+      say("authMessage", "These login details do not match an account. If you are new, choose Register to create one; otherwise check your password.");
+      return;
+    }
     if (result.error) throw result.error;
     if (mode === "register" && !result.data.session) {
       say("authMessage", "Registration successful. Check your email to confirm, then log in.");
@@ -104,6 +112,7 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 document.getElementById("profileForm").addEventListener("submit", async e => {
   e.preventDefault();
   const display_name = document.getElementById("displayName").value.trim();
+  if (!display_name || display_name.length > 40) return say("profileMessage", "Display name must be between 1 and 40 characters.");
   const { error } = await supabaseClient.from("profiles").upsert({id: currentUser.id, display_name, updated_at: new Date().toISOString()});
   say("profileMessage", error ? error.message : "Profile saved.");
   if (!error) document.getElementById("welcomeName").textContent = display_name;
