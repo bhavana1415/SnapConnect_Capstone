@@ -204,7 +204,7 @@ Never commit `.env`, passwords, or a Supabase service-role/secret key. Rotate an
 
 ![SnapConnect login and registration screen](screenshots/login.png)
 
-This screenshot shows the real local application login/registration page. Add authenticated feature screenshots after testing with demo accounts; do not include personal data, email addresses, access tokens, or secrets.
+This screenshot shows the live deployed login/registration page. Add authenticated feature screenshots after testing with demo accounts; do not include personal data, email addresses, access tokens, or secrets.
 
 ## Deployment
 
@@ -212,10 +212,14 @@ This screenshot shows the real local application login/registration page. Add au
 
 1. Push this repository to GitHub and create a Render Blueprint from it.
 2. Provide `SUPABASE_URL` and `SUPABASE_ANON_KEY` when Render requests the unsynchronized environment variables. Use the public anon/publishable key, never a service-role key.
-3. After deployment, set the Supabase Auth **Site URL** and allowed redirect URLs to the Render service URL.
+3. Add the deployed origin to the Supabase Auth **Site URL** and allowed redirect URLs. This project's current production origin is already configured.
 4. Verify the deployed root page, `/api/health`, registration, login, camera/gallery upload, and RLS-protected operations.
 
 The app uses its deployed origin for the Flask API automatically. For a separate frontend/API deployment, set `window.SNAPCONNECT_API_BASE_URL` before loading `config.js` and add the frontend origin to `FRONTEND_ORIGINS`.
+
+- **Live app:** https://snapconnect-capstone.onrender.com
+- **Health check:** https://snapconnect-capstone.onrender.com/api/health
+The current Render service is on the Free plan and may take 50 seconds or more to respond after inactivity. The health check and public login page have been verified; authenticated signup, camera uploads, and social workflows still need a signed-in test account.
 
 ## AI integration
 
