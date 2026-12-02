@@ -60,12 +60,16 @@ async function subscribeToMessages() {
 }
 async function checkBackend() {
   const status = document.getElementById("backendStatus");
-  if (!API_BASE_URL || !currentAccessToken) {
+  if (!API_BASE_URL) {
     status.textContent = "Backend not configured";
     status.classList.add("offline");
     return;
   }
   try {
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    currentAccessToken = session?.access_token || null;
+    if (!currentAccessToken) throw new Error("No active Supabase session.");
     const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/api/me`, {
       headers: { Authorization: `Bearer ${currentAccessToken}` }
     });
@@ -405,7 +409,7 @@ document.getElementById("storyForm").addEventListener("submit", async e => {
 async function loadStories() {
   const box = document.getElementById("storiesList");
   const { data, error } = await supabaseClient.from("stories")
-    .select("id,content,image_url,created_at,user_id,profiles(display_name),story_reactions(emoji,user_id)")
+    .select("id,content,image_url,created_at,user_id,profiles!stories_user_id_fkey(display_name),story_reactions(emoji,user_id)")
     .gt("expires_at", new Date().toISOString()).order("created_at", {ascending:false}).limit(30);
   if (error) { box.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`; return; }
   if (!data.length) { box.innerHTML = '<p class="empty">No stories yet. Create the first one!</p>'; return; }

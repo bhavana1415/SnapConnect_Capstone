@@ -40,7 +40,11 @@ def require_user(fn):
             if not user:
                 return jsonify({"error": "Invalid session"}), 401
             request.current_user = user
-        except Exception:
+        except Exception as error:
+            app.logger.warning(
+                "Supabase access-token verification failed (%s)",
+                type(error).__name__
+            )
             return jsonify({"error": "Invalid or expired access token"}), 401
         return fn(*args, **kwargs)
     return wrapper
