@@ -6,8 +6,9 @@
   <meta name="description" content="SnapConnect is a responsive social app for sharing short-lived stories and direct messages.">
   <title>SnapConnect | Share the moment</title>
   <link rel="stylesheet" href="style.css">
-  <script src="config.js?v=3"></script>
-  <script defer src="app.js?v=3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <header class="topbar">
@@ -31,7 +32,7 @@
           <label for="email">Email</label>
           <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
           <label for="password">Password</label>
-          <input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required>
+          <input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required>
           <button id="authSubmit" class="primary" type="submit">Login</button>
         </form>
         <p id="authMessage" class="message" aria-live="polite"></p>
@@ -88,6 +89,6 @@
     </section>
     <p id="globalMessage" class="global-message" role="status"></p>
   </main>
-  <footer>SnapConnect student capstone · Built with Flask and MongoDB Atlas</footer>
+  <footer>SnapConnect student capstone · Built with Flask and Supabase</footer>
 </body>
 </html>
