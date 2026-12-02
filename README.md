@@ -204,7 +204,7 @@ Never commit `.env`, passwords, or a Supabase service-role/secret key. Rotate an
 
 ![SnapConnect login and registration screen](screenshots/login.png)
 
-This screenshot shows the live deployed login/registration page. Add authenticated feature screenshots after testing with demo accounts; do not include personal data, email addresses, access tokens, or secrets.
+This screenshot shows the application's login/registration page. Add authenticated feature screenshots after testing with demo accounts; do not include personal data, email addresses, access tokens, or secrets.
 
 ## Deployment
 
