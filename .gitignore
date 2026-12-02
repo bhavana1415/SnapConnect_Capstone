@@ -4,4 +4,5 @@ venv/
 __pycache__/
 *.pyc
 .DS_Store
-screenshots/
+screenshots/*
+!screenshots/login.png

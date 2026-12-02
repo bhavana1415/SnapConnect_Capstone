@@ -104,7 +104,8 @@ SnapConnect_Capstone/
 ├── backend/
 │   ├── .env.example
 │   ├── app.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── test_app.py
 ├── frontend/
 │   ├── app.js
 │   ├── config.js
@@ -113,6 +114,8 @@ SnapConnect_Capstone/
 ├── supabase/
 │   └── schema.sql
 ├── render.yaml
+├── screenshots/
+│   └── login.png
 ├── .gitignore
 └── README.md
 ```
@@ -199,13 +202,9 @@ Never commit `.env`, passwords, or a Supabase service-role/secret key. Rotate an
 
 ## Application screenshots
 
-Capture real screenshots after configuring Supabase and running the application. Suggested files to add to `screenshots/`:
+![SnapConnect login and registration screen](screenshots/login.png)
 
-- `login.png` — login and registration view.
-- `dashboard.png` — authenticated profile and backend status.
-- `stories-and-messages.png` — stories and inbox with test data.
-
-Do not include real personal data, email addresses, access tokens, or secrets in screenshots.
+This screenshot shows the real local application login/registration page. Add authenticated feature screenshots after testing with demo accounts; do not include personal data, email addresses, access tokens, or secrets.
 
 ## Deployment
 
