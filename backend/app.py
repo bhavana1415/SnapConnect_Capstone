@@ -1,12 +1,13 @@
 import os
 from functools import wraps
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 from supabase import create_client
 
 load_dotenv()
-app = Flask(__name__)
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
+app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY")
@@ -16,6 +17,10 @@ allowed_origins = os.getenv(
     "http://127.0.0.1:8873,http://localhost:8873"
 ).split(",")
 CORS(app, resources={r"/api/*": {"origins": [origin.strip() for origin in allowed_origins if origin.strip()]}})
+
+@app.get("/")
+def frontend():
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 def get_supabase():
     if not SUPABASE_URL or not SUPABASE_ANON_KEY:

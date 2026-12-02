@@ -24,8 +24,13 @@ Students need a simple, accessible way to share moment-based updates and communi
 - Register and log in using Supabase Auth.
 - Maintain a signed-in browser session and log out.
 - Create and edit a display name.
-- Create, browse, refresh, and delete your own stories; stories expire after 24 hours.
-- Send direct messages to another registered user's account ID and read your inbox.
+- Copy your account ID and jump between friends, stories, and chat from the signed-in navigation.
+- Capture a photo with the device camera or choose an image from the gallery, preview it, add a caption, and share it as a 24-hour Snap.
+- Upload photos to a private Supabase Storage bucket; signed URLs are created only for active stories.
+- Browse, refresh, and delete your own stories; stories expire after 24 hours.
+- React to active stories with emoji; each user can change or remove their own reaction.
+- Send friend requests using an account ID, accept incoming requests, and message accepted friends from the friend list.
+- Send direct messages to another registered user's account ID, delete your own messages, and receive inbox updates in real time.
 - Validate the current session against the Flask API.
 - Responsive layout, form validation, and visible success/error messages.
 
@@ -36,7 +41,7 @@ Students need a simple, accessible way to share moment-based updates and communi
 | Frontend | HTML5, CSS3, JavaScript, Supabase JavaScript client v2 |
 | Backend | Python 3.10+, Flask, Flask-CORS, python-dotenv, Supabase Python client |
 | Authentication | Supabase Auth (email/password; access-token validation) |
-| Database | Supabase PostgreSQL with RLS |
+| Database and media | Supabase PostgreSQL, Supabase Storage, and RLS |
 
 ## Architecture
 
@@ -50,17 +55,19 @@ Students need a simple, accessible way to share moment-based updates and communi
 
 ### Supabase database integration
 
-Supabase PostgreSQL is the online source of truth. Run `supabase/schema.sql` in the Supabase SQL Editor to create the tables, indexes, and RLS policies. The client must be configured with the project's URL and public anon key. All table reads and writes require an authenticated Supabase session and are restricted by the policies below.
+Supabase PostgreSQL is the online source of truth. Run `supabase/schema.sql` in the Supabase SQL Editor to create the tables, indexes, and RLS policies. The script also creates the private `snap-media` Storage bucket. Photo uploads are restricted to each user's own folder; authenticated users can read an image only while an active story references it. The frontend creates short-lived signed URLs for display. The client must be configured with the project's URL and public anon key.
 
 ## Database schema
 
 | Table | Purpose | Access rules |
 | --- | --- | --- |
 | `profiles` | Display name and update timestamp for each auth user | Authenticated users can read profiles; users can insert/update their own row |
-| `stories` | Text, optional image URL, creation and expiration timestamps | Signed-in users can read active stories; each user can create/delete only their own |
+| `stories` | Caption, optional external image URL or private Storage path, creation and expiration timestamps | Signed-in users can read active stories; each user can create/delete only their own |
+| `friendships` | Pending or accepted friend requests between profiles | Participants can view/remove; requester creates pending requests; recipient can accept |
+| `story_reactions` | One emoji reaction per user per story | Authenticated users can read active-story reactions; users can create/change/delete their own |
 | `messages` | Sender, recipient, message text, and timestamp | Only sender/recipient can read; sender can create/delete only their own messages |
 
-Primary/foreign keys bind rows to `auth.users`. RLS is enabled on all application tables. The `no_self_message` constraint rejects messages sent to the same account.
+Primary/foreign keys bind rows to `auth.users`. RLS is enabled on all application tables and Storage objects. The `no_self_message` constraint rejects messages sent to the same account.
 
 ## Authentication and authorization
 
@@ -105,6 +112,7 @@ SnapConnect_Capstone/
 │   └── style.css
 ├── supabase/
 │   └── schema.sql
+├── render.yaml
 ├── .gitignore
 └── README.md
 ```
@@ -140,25 +148,32 @@ The API listens on `http://127.0.0.1:5000`. `FRONTEND_ORIGINS` is a comma-separa
 
 ### 3. Configure and run the frontend
 
-Edit `frontend/config.js` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `API_BASE_URL`. The anon key is designed for browser use; RLS must remain enabled. Do not place a service-role key in this file.
+Set the project URL and public anon/publishable key in `frontend/config.js` if they differ from the configured project. The app selects the local Flask API on port 5000 while served from port 5500, and otherwise uses its current origin. The anon key is designed for browser use; RLS must remain enabled. Never place a service-role key in this file.
 
 In another terminal, from the repository root:
 
 ```powershell
-cd frontend
 python -m http.server 5500
 ```
 
-Open `http://127.0.0.1:5500`. The Supabase JS client is loaded from jsDelivr, so the browser needs internet access.
+Open `http://127.0.0.1:5500/frontend/`. The Supabase JS client is loaded from jsDelivr, so the browser needs internet access.
 
 ### 4. Verify the app
 
+Run the backend route smoke tests from the repository root:
+
+```powershell
+python -m unittest discover -s backend -p "test_*.py"
+```
+
 1. Register a test account and complete email confirmation if enabled.
 2. Log in and confirm the dashboard reports **Backend connected**.
-3. Save a profile name, create a story, and delete your own story.
+3. Save a profile name, capture a photo or select one from the gallery, share it as a story, and delete your own story.
 4. Register a second test account; copy its account ID and send a message to it.
 5. Log into the second account and verify the inbox shows the message.
 6. Confirm a user cannot delete another user's story and cannot read messages that do not involve them.
+
+Camera capture requires browser permission and a secure context (HTTPS or localhost). Gallery selection works through the device file picker. Photo uploads accept JPG, PNG, or WebP up to 10 MB.
 
 ## Environment variables
 
@@ -178,7 +193,7 @@ Open `http://127.0.0.1:5500`. The Supabase JS client is loaded from jsDelivr, so
 | --- | --- |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Public anon/publishable key; database access remains protected by RLS |
-| `API_BASE_URL` | Flask API origin, e.g. `http://127.0.0.1:5000` |
+| `API_BASE_URL` | Automatically resolves to the local Flask API or the current origin; may be overridden with `window.SNAPCONNECT_API_BASE_URL` |
 
 Never commit `.env`, passwords, or a Supabase service-role/secret key. Rotate any credential that is accidentally exposed.
 
@@ -194,9 +209,14 @@ Do not include real personal data, email addresses, access tokens, or secrets in
 
 ## Deployment
 
-The app is locally runnable once Supabase credentials and schema are configured. No public deployment URL is configured in this repository yet.
+`render.yaml` defines a single Render web service that serves the frontend and Flask API from the same HTTPS origin. To deploy:
 
-For deployment, host the static `frontend/` directory on a static host and deploy the Flask API on a Python web host. Configure the environment variables in the host's secret manager, set `PORT` as required, set `FRONTEND_ORIGINS` to the exact deployed frontend origin, and update Supabase Auth redirect/allowed URLs. Use HTTPS for deployed frontend and API URLs. Verify `/api/health`, registration, login, and RLS-protected operations after deployment.
+1. Push this repository to GitHub and create a Render Blueprint from it.
+2. Provide `SUPABASE_URL` and `SUPABASE_ANON_KEY` when Render requests the unsynchronized environment variables. Use the public anon/publishable key, never a service-role key.
+3. After deployment, set the Supabase Auth **Site URL** and allowed redirect URLs to the Render service URL.
+4. Verify the deployed root page, `/api/health`, registration, login, camera/gallery upload, and RLS-protected operations.
+
+The app uses its deployed origin for the Flask API automatically. For a separate frontend/API deployment, set `window.SNAPCONNECT_API_BASE_URL` before loading `config.js` and add the frontend origin to `FRONTEND_ORIGINS`.
 
 ## AI integration
 
@@ -204,8 +224,9 @@ Not applicable. SnapConnect is categorized as a **Full Stack Web-Based Project**
 
 ## Future enhancements
 
-- Upload images using Supabase Storage rather than externally hosted URLs.
-- Add friend requests, message conversation views, and real-time updates.
+- Automatically remove expired story images from Supabase Storage.
+- Add video capture and story playback.
+- Add dedicated conversation views and message search.
 - Add reporting, moderation, and account deletion workflows.
 - Add automated integration tests and deployment pipelines.
 

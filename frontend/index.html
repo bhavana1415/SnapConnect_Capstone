@@ -4,24 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="SnapConnect is a responsive social app for sharing short-lived stories and direct messages.">
-  <title>SnapConnect | Share the moment</title>
+  <title>SnapConnect | Moments with friends</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=5"></script>
-  <script defer src="app.js?v=5"></script>
+  <script src="config.js?v=6"></script>
+  <script defer src="app.js?v=9"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="SnapConnect home"><span class="ghost" aria-hidden="true">👻</span> SnapConnect</a>
+    <a class="brand" href="#" aria-label="SnapConnect home"><span class="brand-mark" aria-hidden="true">SC</span> SnapConnect</a>
+    <nav id="appNav" class="app-nav hidden" aria-label="Main navigation">
+      <a href="#friendsSection">People</a>
+      <a href="#storiesSection">Stories</a>
+      <a href="#messagesSection">Chat</a>
+    </nav>
     <button id="logoutBtn" class="secondary hidden">Log out</button>
   </header>
 
   <main>
     <section id="authView" class="auth-layout">
       <div class="intro">
-        <p class="eyebrow">SHARE THE MOMENT</p>
-        <h1>Connect with<br>your people.</h1>
-        <p>A simple social space for stories, profiles and messages.</p>
+        <p class="eyebrow">YOUR PEOPLE, YOUR MOMENTS</p>
+        <h1>Little moments.<br>Closer friends.</h1>
+        <p>Sign in to take a photo or pick one from your gallery, then share a 24-hour Snap with your friends.</p>
       </div>
       <div class="panel auth-panel">
         <div class="tabs">
@@ -48,7 +53,10 @@
         <section class="panel">
           <h2>Your profile</h2>
           <p class="muted">Your account ID (share it with a classmate to message them):</p>
-          <code id="userId">Loading…</code>
+          <div class="copy-id-row">
+            <code id="userId">Loading…</code>
+            <button id="copyUserId" class="secondary" type="button">Copy ID</button>
+          </div>
           <form id="profileForm" class="stack">
             <label for="displayName">Display name</label>
             <input id="displayName" maxlength="40" placeholder="Your name" required>
@@ -57,25 +65,59 @@
           <p id="profileMessage" class="message"></p>
         </section>
 
-        <section class="panel">
-          <h2>Create a story</h2>
-          <form id="storyForm" class="stack">
-            <label for="storyText">What's happening?</label>
-            <textarea id="storyText" maxlength="240" placeholder="Share a moment…" required></textarea>
-            <label for="storyImage">Image URL (optional)</label>
-            <input id="storyImage" type="url" placeholder="https://example.com/photo.jpg">
-            <button class="primary" type="submit">Post story</button>
+        <section id="friendsSection" class="panel">
+          <h2>Friends</h2>
+          <p class="muted">Send a request with a friend's account ID. Accept incoming requests below.</p>
+          <form id="friendRequestForm" class="stack">
+            <label for="friendId">Friend's account ID</label>
+            <input id="friendId" autocomplete="off" placeholder="Paste their account ID" required>
+            <button class="primary" type="submit">Send friend request</button>
           </form>
-          <p id="storyMessage" class="message"></p>
+          <p id="friendMessage" class="message" aria-live="polite"></p>
+          <div id="friendList" class="friend-list"><p class="muted">Loading friends…</p></div>
         </section>
 
-        <section class="panel wide">
+        <section class="panel story-composer">
+          <h2>Capture a Snap</h2>
+          <p class="muted">Take a photo or choose one from your gallery, add a caption, and share it for 24 hours.</p>
+          <div class="snap-picker">
+            <button id="openCamera" class="primary" type="button">Open camera</button>
+            <label class="secondary gallery-button" for="galleryInput">Choose from gallery</label>
+            <input id="galleryInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <div id="cameraPanel" class="camera-panel hidden">
+            <video id="cameraVideo" autoplay playsinline muted aria-label="Live camera preview"></video>
+            <div class="camera-controls">
+              <button id="captureSnap" class="primary" type="button">Take Snap</button>
+              <button id="closeCamera" class="secondary" type="button">Close camera</button>
+            </div>
+          </div>
+          <div id="snapPreviewBox" class="snap-preview-box hidden">
+            <img id="snapPreview" alt="Selected Snap preview">
+            <div class="snap-preview-details">
+              <span id="snapFileName"></span>
+              <button id="clearSnap" class="text-button" type="button">Remove photo</button>
+            </div>
+          </div>
+          <form id="storyForm" class="stack">
+            <label for="storyText">Caption (optional)</label>
+            <textarea id="storyText" maxlength="240" placeholder="Add a little context…"></textarea>
+            <label for="storyImage">Or use an image URL</label>
+            <input id="storyImage" type="url" placeholder="https://example.com/photo.jpg">
+            <button class="primary" type="submit">Share Snap</button>
+          </form>
+          <p id="storyMessage" class="message" aria-live="polite"></p>
+        </section>
+
+        <section id="storiesSection" class="panel wide">
           <div class="section-heading"><h2>Recent stories</h2><button id="refreshStories" class="secondary" type="button">Refresh</button></div>
+          <p class="muted">React to a story with an emoji. Stories expire after 24 hours.</p>
           <div id="storiesList" class="stories-list"><p class="muted">Loading stories…</p></div>
         </section>
 
-        <section class="panel wide">
+        <section id="messagesSection" class="panel wide">
           <h2>Send a message</h2>
+          <p class="muted">Messages refresh automatically when a conversation changes.</p>
           <form id="messageForm" class="message-form">
             <div><label for="receiverId">Receiver user ID</label><input id="receiverId" autocomplete="off" placeholder="Paste another user's account ID" required></div>
             <div><label for="messageText">Message</label><input id="messageText" maxlength="1000" placeholder="Write a message…" required></div>
