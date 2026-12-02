@@ -1,94 +1,98 @@
 # SnapConnect
 
-SnapConnect is a responsive, full-stack social web application for sharing short-lived stories and sending direct messages. It uses Supabase Authentication and PostgreSQL for persistent data, with a Flask API that validates signed-in users.
+SnapConnect is a responsive social web application for sharing short-lived stories and sending direct messages. It uses a vanilla JavaScript frontend, a Flask REST API, and MongoDB Atlas for persistent data.
 
 **Project category:** Full Stack Web-Based Project  
 **AI integration:** Not applicable; this project does not use an AI model or AI API.
 
-> SnapConnect is an educational social app. It is not affiliated with or an implementation of Snapchat.
+> **Assignment compatibility:** This version uses MongoDB Atlas at the student's request. The assignment instructions supplied for this project explicitly require Supabase PostgreSQL, so this version does **not** satisfy that database requirement.
+
+## Project description
+
+SnapConnect provides authenticated profiles, stories that expire after 24 hours, and private one-to-one messages. Registration and login are handled by the Flask API; the API stores password hashes and maintains an HTTP-only session cookie.
 
 ## Problem statement
 
-Students need a simple, accessible way to share moment-based updates and communicate with peers. SnapConnect provides authenticated profiles, expiring stories, and private one-to-one messages in a single responsive application.
+Students need a simple, accessible way to share moment-based updates and communicate with peers. SnapConnect brings profiles, expiring stories, and direct messaging together in a responsive application.
 
 ## Objectives
 
 - Provide email/password registration, login, session persistence, and logout.
-- Store and retrieve profiles, stories, and messages in an online Supabase PostgreSQL database.
-- Enforce account ownership and message privacy with PostgreSQL Row Level Security (RLS).
-- Provide a Flask API that validates Supabase access tokens.
-- Offer a usable interface on desktop and mobile browsers.
+- Store and retrieve profiles, stories, and messages using an online database.
+- Restrict user actions to the signed-in account and message participants.
+- Provide a Flask API for server-side validation and database access.
+- Support desktop and mobile browsers.
 
 ## Features
 
-- Register and log in using Supabase Auth.
-- Maintain a signed-in browser session and log out.
-- Create and edit a display name.
+- Register and log in with email and password.
+- Store only password hashes; the browser never receives password hashes.
+- Keep login sessions in an HTTP-only cookie.
+- View and update a display name.
 - Create, browse, refresh, and delete your own stories; stories expire after 24 hours.
-- Send direct messages to another registered user's account ID and read your inbox.
-- Validate the current session against the Flask API.
-- Responsive layout, form validation, and visible success/error messages.
+- Send direct messages to another user's account ID and read your inbox.
+- Validate inputs and display API/database errors.
+- Responsive interface and backend health indicator.
 
 ## Technology stack
 
 | Area | Technologies |
 | --- | --- |
-| Frontend | HTML5, CSS3, JavaScript, Supabase JavaScript client v2 |
-| Backend | Python 3.10+, Flask, Flask-CORS, python-dotenv, Supabase Python client |
-| Authentication | Supabase Auth (email/password; access-token validation) |
-| Database | Supabase PostgreSQL with RLS |
+| Frontend | HTML5, CSS3, JavaScript |
+| Backend | Python 3.10+, Flask, Flask-CORS, python-dotenv |
+| Authentication | Flask session cookie and Werkzeug password hashing |
+| Database | MongoDB Atlas, PyMongo |
 
-## Architecture
+## Frontend architecture and technologies
 
-### Frontend
+`frontend/index.html` contains the login/registration forms and authenticated application view. `frontend/style.css` provides the responsive design. `frontend/app.js` validates form values and calls the Flask REST API using `fetch` with credentials enabled. No database credentials are embedded in frontend files.
 
-`frontend/index.html` contains the accessible login/registration forms and authenticated application view. `frontend/style.css` provides responsive styling, and `frontend/app.js` handles validation, auth sessions, and data operations. The Supabase JavaScript client talks to Supabase Auth and PostgREST using the public anon key and the signed-in user's access token. Database operations are guarded by RLS; no service-role key is used in the browser.
+## Backend architecture and technologies
 
-### Backend
+`backend/app.py` implements the API, validates request data, hashes passwords, manages signed HTTP-only sessions, and reads/writes MongoDB documents. MongoDB access is performed only on the server. CORS is restricted to the configured frontend origins.
 
-`backend/app.py` provides a Flask REST API. The frontend sends the current Supabase access token as a Bearer token to `GET /api/me`. Flask validates the token with Supabase Auth and returns the authenticated user identity. The browser also uses Supabase's authenticated PostgREST API for data operations; RLS is the authorization boundary for those operations.
+## Database integration
 
-### Supabase database integration
+This version uses **MongoDB Atlas**. The API creates indexes for unique user emails, story expiry/listing, and message participant lookups. Collections:
 
-Supabase PostgreSQL is the online source of truth. Run `supabase/schema.sql` in the Supabase SQL Editor to create the tables, indexes, and RLS policies. The client must be configured with the project's URL and public anon key. All table reads and writes require an authenticated Supabase session and are restricted by the policies below.
+| Collection | Document purpose |
+| --- | --- |
+| `users` | Normalized email, password hash, display name, creation time |
+| `stories` | Owner, content, optional image URL, creation and expiration times |
+| `messages` | Sender, recipient, content, and creation time |
 
-## Database schema
+MongoDB Atlas is the online source of truth. This project does not use a local database.
 
-| Table | Purpose | Access rules |
-| --- | --- | --- |
-| `profiles` | Display name and update timestamp for each auth user | Authenticated users can read profiles; users can insert/update their own row |
-| `stories` | Text, optional image URL, creation and expiration timestamps | Signed-in users can read active stories; each user can create/delete only their own |
-| `messages` | Sender, recipient, message text, and timestamp | Only sender/recipient can read; sender can create/delete only their own messages |
+### Supabase requirement notice
 
-Primary/foreign keys bind rows to `auth.users`. RLS is enabled on all application tables. The `no_self_message` constraint rejects messages sent to the same account.
+Supabase integration is **not applicable in this selected version**. Replacing the assignment-mandated Supabase PostgreSQL with MongoDB Atlas means this repository does not meet the stated database-platform requirement.
 
 ## Authentication and authorization
 
-Supabase Auth handles account registration, password login, persisted sessions, and logout. The frontend sends the signed-in user's access token to Flask. Flask validates it with Supabase before returning identity details. PostgREST requests use the same user session; RLS enforces per-user write ownership and message visibility. No role-based application roles are currently needed.
+Registration and login are handled by Flask. Passwords are hashed with Werkzeug's password-hashing utilities. The server signs a session cookie using `FLASK_SECRET_KEY`; the cookie is HTTP-only and has a seven-day lifetime. The API checks the signed-in user for profile, story, and messaging operations. Story deletion is restricted to the owner, and message reads are restricted to sender/recipient accounts.
 
-For a classroom demo, either confirm registration emails or configure Supabase Auth email confirmation according to the instructor's requirements. Do not disable confirmation on a production deployment without an explicit security decision.
+Use HTTPS and set `SESSION_COOKIE_SECURE=true` in production. Set a strong, unique `FLASK_SECRET_KEY`; never commit it.
 
 ## API endpoints
 
-Base URL locally: `http://127.0.0.1:5000`
+Local API base URL: `http://127.0.0.1:5000`
 
-### `GET /api/health`
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Check API and MongoDB connectivity |
+| `POST` | `/api/auth/register` | Register and start a session |
+| `POST` | `/api/auth/login` | Authenticate and start a session |
+| `POST` | `/api/auth/logout` | Clear the session |
+| `GET` | `/api/me` | Return the current authenticated user |
+| `GET` | `/api/profile` | Read the current profile |
+| `PATCH` | `/api/profile` | Update the display name |
+| `GET` | `/api/stories` | List active stories |
+| `POST` | `/api/stories` | Create a story |
+| `DELETE` | `/api/stories/{story_id}` | Delete an owned story |
+| `GET` | `/api/messages` | Read messages involving the current user |
+| `POST` | `/api/messages` | Send a message |
 
-Public liveness endpoint.
-
-```json
-{"status":"ok","service":"SnapConnect API"}
-```
-
-### `GET /api/me`
-
-Requires `Authorization: Bearer <supabase_access_token>`. Returns `200` with the verified user ID and email, or `401` if the token is missing, invalid, or expired.
-
-```json
-{"id":"<auth-user-uuid>","email":"student@example.com","message":"Authenticated successfully"}
-```
-
-Unknown routes return `404` JSON. The frontend uses this endpoint when opening the authenticated dashboard and reports if the backend cannot be reached.
+Protected routes require the HTTP-only session cookie. Invalid input returns `400`; unauthenticated access returns `401`; missing MongoDB configuration or an unreachable Atlas database returns `503`.
 
 ## Project folder structure
 
@@ -97,30 +101,29 @@ SnapConnect_Capstone/
 ├── backend/
 │   ├── .env.example
 │   ├── app.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── test_app.py
 ├── frontend/
 │   ├── app.js
 │   ├── config.js
 │   ├── index.html
 │   └── style.css
-├── supabase/
-│   └── schema.sql
 ├── .gitignore
 └── README.md
 ```
 
-## Installation and setup
+## Installation and setup (Windows PowerShell)
 
-### 1. Configure Supabase
+### 1. Configure MongoDB Atlas
 
-1. Create a Supabase project.
-2. In **SQL Editor**, run the full `supabase/schema.sql`.
-3. In **Project Settings → API**, copy the project URL and public anon key.
-4. Configure Auth email confirmation and allowed redirect URLs for your local/deployed frontend as appropriate.
+1. Create a MongoDB Atlas cluster.
+2. Create a database user with a strong password.
+3. Configure **Network Access** to allow your development machine's IP address. Avoid `0.0.0.0/0` except for a temporary classroom test.
+4. Choose **Connect → Drivers → Python** and copy the connection URI. URL-encode special characters in the database user's password.
 
-### 2. Configure and run the Flask API (Windows PowerShell)
+### 2. Configure and run the backend
 
-From the repository root:
+From the project root:
 
 ```powershell
 cd backend
@@ -130,35 +133,38 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `backend/.env` and set `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `.env` private; never commit credentials. Start the API:
+Edit `backend/.env` and set `MONGODB_URI`, `MONGODB_DATABASE`, and a strong `FLASK_SECRET_KEY`. Generate a random secret with:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Start Flask:
 
 ```powershell
 python app.py
 ```
 
-The API listens on `http://127.0.0.1:5000`. `FRONTEND_ORIGINS` is a comma-separated CORS allowlist; add the exact origin/port used by your frontend server if it differs from the defaults.
+The backend listens on `http://127.0.0.1:5000`. The first API request creates the required indexes.
 
 ### 3. Configure and run the frontend
 
-Edit `frontend/config.js` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `API_BASE_URL`. The anon key is designed for browser use; RLS must remain enabled. Do not place a service-role key in this file.
-
-In another terminal, from the repository root:
+Set `API_BASE_URL` in `frontend/config.js` to the Flask API origin. Run the frontend from another terminal:
 
 ```powershell
 cd frontend
 python -m http.server 5500
 ```
 
-Open `http://127.0.0.1:5500`. The Supabase JS client is loaded from jsDelivr, so the browser needs internet access.
+Open `http://127.0.0.1:5500`. The frontend origin must be listed in `FRONTEND_ORIGINS` in `backend/.env`. Restart Flask after changing `.env`.
 
 ### 4. Verify the app
 
-1. Register a test account and complete email confirmation if enabled.
-2. Log in and confirm the dashboard reports **Backend connected**.
-3. Save a profile name, create a story, and delete your own story.
-4. Register a second test account; copy its account ID and send a message to it.
-5. Log into the second account and verify the inbox shows the message.
-6. Confirm a user cannot delete another user's story and cannot read messages that do not involve them.
+1. Open `/api/health` and confirm MongoDB reports connected.
+2. Register a test account, then log out and log back in.
+3. Update the display name and create/delete a story.
+4. Register a second test account and send a message to its account ID.
+5. Confirm the recipient can read the message and a different user cannot.
 
 ## Environment variables
 
@@ -166,37 +172,31 @@ Open `http://127.0.0.1:5500`. The Supabase JS client is loaded from jsDelivr, so
 
 | Variable | Purpose |
 | --- | --- |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Public anon/publishable key used by the backend to validate sessions |
-| `FRONTEND_ORIGINS` | Comma-separated browser origins allowed by Flask CORS |
-| `FLASK_DEBUG` | Enable Flask debug mode only for local development |
+| `MONGODB_URI` | Atlas connection URI; treat it as a secret |
+| `MONGODB_DATABASE` | Database name; defaults to `snapconnect` |
+| `FLASK_SECRET_KEY` | Strong random key used to sign sessions |
+| `FRONTEND_ORIGINS` | Comma-separated allowed browser origins |
+| `SESSION_COOKIE_SECURE` | Set `true` for HTTPS deployments |
+| `FLASK_DEBUG` | Enable debug mode only during local development |
 | `PORT` | Optional host-provided port; defaults to `5000` |
 
-`frontend/config.js`:
+`frontend/config.js` contains `API_BASE_URL`; it must not contain Atlas credentials.
 
-| Setting | Purpose |
-| --- | --- |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Public anon/publishable key; database access remains protected by RLS |
-| `API_BASE_URL` | Flask API origin, e.g. `http://127.0.0.1:5000` |
-
-Never commit `.env`, passwords, or a Supabase service-role/secret key. Rotate any credential that is accidentally exposed.
+Never commit `.env`, MongoDB usernames/passwords, session keys, or other credentials. Rotate any credential that is accidentally exposed.
 
 ## Application screenshots
 
-Capture real screenshots after configuring Supabase and running the application. Suggested files to add to `screenshots/`:
+Capture genuine screenshots after connecting Atlas and running the app. Suggested files:
 
-- `login.png` — login and registration view.
-- `dashboard.png` — authenticated profile and backend status.
-- `stories-and-messages.png` — stories and inbox with test data.
+- `screenshots/login.png`
+- `screenshots/dashboard.png`
+- `screenshots/stories-and-messages.png`
 
-Do not include real personal data, email addresses, access tokens, or secrets in screenshots.
+Use test accounts and avoid exposing real email addresses or other personal data.
 
 ## Deployment
 
-The app is locally runnable once Supabase credentials and schema are configured. No public deployment URL is configured in this repository yet.
-
-For deployment, host the static `frontend/` directory on a static host and deploy the Flask API on a Python web host. Configure the environment variables in the host's secret manager, set `PORT` as required, set `FRONTEND_ORIGINS` to the exact deployed frontend origin, and update Supabase Auth redirect/allowed URLs. Use HTTPS for deployed frontend and API URLs. Verify `/api/health`, registration, login, and RLS-protected operations after deployment.
+No public application deployment is configured yet. Deploy the Flask API to a Python host and the static frontend to a static host. Configure Atlas network access for the backend host, set environment variables in the hosts' secret managers, set `SESSION_COOKIE_SECURE=true`, and configure the exact frontend origin in `FRONTEND_ORIGINS`. Use HTTPS for both services and test registration, login, and CRUD operations after deployment.
 
 ## AI integration
 
@@ -204,17 +204,16 @@ Not applicable. SnapConnect is categorized as a **Full Stack Web-Based Project**
 
 ## Future enhancements
 
-- Upload images using Supabase Storage rather than externally hosted URLs.
+- Add image uploads through object storage.
 - Add friend requests, message conversation views, and real-time updates.
-- Add reporting, moderation, and account deletion workflows.
+- Add account recovery, rate limiting, moderation, and account deletion.
 - Add automated integration tests and deployment pipelines.
 
 ## References and documentation
 
-- Supabase documentation: https://supabase.com/docs
-- Supabase JavaScript client: https://supabase.com/docs/reference/javascript
-- Supabase Auth: https://supabase.com/docs/guides/auth
-- Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
-- Flask documentation: https://flask.palletsprojects.com/
-- Flask-CORS documentation: https://flask-cors.readthedocs.io/
-- Python documentation: https://docs.python.org/3/
+- MongoDB Atlas: https://www.mongodb.com/docs/atlas/
+- MongoDB Python Driver: https://www.mongodb.com/docs/languages/python/pymongo-driver/current/
+- Flask: https://flask.palletsprojects.com/
+- Flask-CORS: https://flask-cors.readthedocs.io/
+- Werkzeug password hashing: https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security
+- Python: https://docs.python.org/3/
